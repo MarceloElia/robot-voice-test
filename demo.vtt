@@ -1,0 +1,57 @@
+WEBVTT
+
+00:00:00.800 --> 00:00:02.767
+“move up ten centimeters”
+
+00:00:02.767 --> 00:00:03.967
+“move up ten centimeters”
+→ the model heard: move up 10 cm
+
+00:00:03.967 --> 00:00:05.333
+“close the gripper”
+
+00:00:05.333 --> 00:00:07.233
+“close the gripper”
+→ the model heard: close the gripper
+
+00:00:07.233 --> 00:00:08.633
+“go left twenty”
+
+00:00:08.633 --> 00:00:10.000
+“go left twenty”
+→ the model heard: move left 20 cm
+
+00:00:10.000 --> 00:00:11.067
+“again”
+
+00:00:11.067 --> 00:00:12.433
+“again”
+→ the model heard: move left 20 cm
+
+00:00:12.433 --> 00:00:13.733
+“a bit more”
+
+00:00:13.733 --> 00:00:14.867
+“a bit more”
+→ the model heard: move left 10 cm
+
+00:00:14.867 --> 00:00:16.067
+“the other way”
+
+00:00:16.067 --> 00:00:17.200
+“the other way”
+→ the model heard: move right 10 cm
+
+00:00:17.200 --> 00:00:18.667
+“open the gripper”
+
+00:00:18.667 --> 00:00:20.567
+“open the gripper”
+→ the model heard: open the gripper
+
+00:00:20.567 --> 00:00:22.033
+“back to the start”
+
+00:00:22.033 --> 00:00:24.567
+“back to the start”
+→ the model heard: go home

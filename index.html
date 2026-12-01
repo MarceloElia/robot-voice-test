@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice test for a robot arm</title>
+<style>
+:root{--fg:#1b1b1b;--muted:#6b6b6b;--line:#e3e3e3;--accent:#1f5fd1;--rec:#d1242f;--ok:#1a7f37;--bg:#fff;--card:#f6f6f6}
+@media (prefers-color-scheme:dark){:root{--fg:#ececec;--muted:#9b9b9b;--line:#343434;--accent:#5b8ff5;--bg:#141414;--card:#1e1e1e}}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);background:var(--bg)}
+main{max-width:640px;margin:0 auto;padding:28px 20px 64px}
+h1{font-size:27px;line-height:1.25;margin:0 0 14px}
+h2{font-size:21px;margin:0 0 10px}
+p{margin:0 0 12px}
+.muted{color:var(--muted);font-size:15px}
+video{width:100%;border-radius:10px;margin:4px 0 6px;background:#000}
+label{display:block;font-weight:600;margin:22px 0 6px}
+input{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit}
+button{font:inherit;border:0;border-radius:999px;padding:13px 26px;cursor:pointer}
+.primary{background:var(--accent);color:#fff;font-weight:600;margin-top:18px}
+.primary:disabled{opacity:.4;cursor:default}
+.link{background:none;color:var(--accent);padding:8px 2px}
+.top{display:flex;justify-content:space-between;color:var(--muted);font-size:15px}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:8px 0 30px;overflow:hidden}
+.bar>div{height:100%;background:var(--accent);transition:width .2s}
+.prompt{font-size:clamp(30px,7.5vw,46px);font-weight:700;line-height:1.2;margin:6px 0 12px;min-height:2.4em}
+.before{color:var(--muted);min-height:1.5em;margin-bottom:28px}
+.rec{display:block;margin:0 auto;width:124px;height:124px;border-radius:50%;background:var(--rec);color:#fff;font-weight:700;font-size:18px;padding:0}
+.rec.on{animation:pulse 1s infinite}
+.rec:disabled{opacity:.5}
+@keyframes pulse{50%{box-shadow:0 0 0 16px rgba(209,36,47,.2)}}
+.hint{text-align:center;color:var(--muted);font-size:15px;margin-top:10px}
+.msg{text-align:center;min-height:1.5em;margin:16px 0 4px;font-weight:600}
+.bad{color:var(--rec)}.good{color:var(--ok)}
+.center{text-align:center}
+.cap{min-height:3.2em;white-space:pre-line;text-align:center;font-weight:600;font-size:19px;margin:6px 0 4px}
+.card{background:var(--card);border-radius:12px;padding:16px 18px;margin:18px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body><main id="app"></main>
+<script>
+"use strict";
+const ALL = [{"id": "final-001", "mode": "read", "tokens": "rotate left", "shown": "rotate gripper left", "context": "", "form": "rotate left", "before": []}, {"id": "final-002", "mode": "read", "tokens": "move right 80 8", "shown": "go right again", "context": "grip open | move back 80 8", "form": "@and right", "before": ["open the gripper", "move back 88 cm"]}, {"id": "final-003", "mode": "read", "tokens": "none", "shown": "turn up the music", "context": "", "form": "none", "before": []}, {"id": "final-007", "mode": "read", "tokens": "home", "shown": "go back to the start", "context": "", "form": "home", "before": []}, {"id": "final-008", "mode": "read", "tokens": "goto 4", "shown": "go to four", "context": "", "form": "goto 4", "before": []}, {"id": "final-009", "mode": "read", "tokens": "move up 70", "shown": "up seventy", "context": "", "form": "move up 70", "before": []}, {"id": "final-010", "mode": "read", "tokens": "move right 9", "shown": "a bit further", "context": "move right 80 8 | move right 18", "form": "@more", "before": ["move right 88 cm", "move right 18 cm"]}, {"id": "final-012", "mode": "read", "tokens": "move down 80 9", "shown": "the other way", "context": "move up 80 9", "form": "@other", "before": ["move up 89 cm"]}, {"id": "final-014", "mode": "read", "tokens": "move up 30", "shown": "go up again", "context": "move left 70 5 | move forward 30", "form": "@and up", "before": ["move left 75 cm", "move forward 30 cm"]}, {"id": "final-016", "mode": "read", "tokens": "move down 80 8", "shown": "go down again", "context": "move back 12 | move down 80 8", "form": "@and down", "before": ["move back 12 cm", "move down 88 cm"]}, {"id": "final-017", "mode": "read", "tokens": "move forward 70 8", "shown": "go forwards seventy eight", "context": "", "form": "move forward 70 8", "before": []}, {"id": "final-018", "mode": "read", "tokens": "move forward 16", "shown": "go forward sixteen", "context": "", "form": "move forward 16", "before": []}, {"id": "final-020", "mode": "read", "tokens": "move forward 1", "shown": "okay go forward one", "context": "", "form": "move forward 1", "before": []}, {"id": "final-021", "mode": "read", "tokens": "move right 30", "shown": "move thirty to the right", "context": "", "form": "move right 30", "before": []}, {"id": "final-022", "mode": "read", "tokens": "none", "shown": "close call", "context": "", "form": "none", "before": []}, {"id": "final-023", "mode": "read", "tokens": "none", "shown": "faster than I thought", "context": "", "form": "none", "before": []}, {"id": "final-024", "mode": "read", "tokens": "move left 2", "shown": "left two", "context": "", "form": "move left 2", "before": []}, {"id": "final-025", "mode": "read", "tokens": "stop", "shown": "halt", "context": "", "form": "stop", "before": []}, {"id": "final-027", "mode": "read", "tokens": "move right 2", "shown": "that's too far", "context": "grip close | move left 3", "form": "@less", "before": ["close the gripper", "move left 3 cm"]}, {"id": "final-028", "mode": "read", "tokens": "correct right", "shown": "no, to the right", "context": "", "form": "correct right", "before": []}, {"id": "final-029", "mode": "read", "tokens": "none", "shown": "slow day today", "context": "", "form": "none", "before": []}, {"id": "final-030", "mode": "read", "tokens": "move up 40 6", "shown": "up again", "context": "move down 50 | move right 40 6", "form": "@and up", "before": ["move down 50 cm", "move right 46 cm"]}, {"id": "final-031", "mode": "read", "tokens": "grip open", "shown": "open gripper", "context": "", "form": "grip open", "before": []}, {"id": "final-035", "mode": "read", "tokens": "more", "shown": "a bit further", "context": "move right 40 4 | stop", "form": "@more", "before": ["move right 44 cm", "stop"]}, {"id": "final-037", "mode": "read", "tokens": "move back 30 6", "shown": "move thirty six back", "context": "", "form": "move back 30 6", "before": []}, {"id": "final-038", "mode": "read", "tokens": "move right 20 2", "shown": "uh go right twenty two centimeters", "context": "", "form": "move right 20 2", "before": []}, {"id": "final-039", "mode": "read", "tokens": "move left 40 3", "shown": "less", "context": "move right 80 6", "form": "@less", "before": ["move right 86 cm"]}, {"id": "final-040", "mode": "read", "tokens": "less", "shown": "too far", "context": "rotate left 70 4 | correct left", "form": "@less", "before": ["rotate left 74°", "no, left"]}, {"id": "final-043", "mode": "read", "tokens": "none", "shown": "position is everything", "context": "", "form": "none", "before": []}, {"id": "final-044", "mode": "read", "tokens": "none", "shown": "I left it there", "context": "", "form": "none", "before": []}, {"id": "final-046", "mode": "read", "tokens": "move left 30", "shown": "to the left again", "context": "home | move down 30", "form": "@and left", "before": ["go home", "move down 30 cm"]}, {"id": "final-048", "mode": "read", "tokens": "move forward 50 6", "shown": "forward fifty six centimeters", "context": "", "form": "move forward 50 6", "before": []}, {"id": "final-049", "mode": "read", "tokens": "correct forward", "shown": "no, I meant forwards", "context": "", "form": "correct forward", "before": []}, {"id": "final-051", "mode": "read", "tokens": "rotate left 60 5", "shown": "rotate sixty five degrees left", "context": "", "form": "rotate left 60 5", "before": []}, {"id": "final-052", "mode": "read", "tokens": "move left 14", "shown": "go left fourteen", "context": "", "form": "move left 14", "before": []}, {"id": "final-054", "mode": "read", "tokens": "speed slower", "shown": "now slow down", "context": "", "form": "speed slower", "before": []}, {"id": "final-055", "mode": "read", "tokens": "move left 40 7", "shown": "left forty seven", "context": "", "form": "move left 40 7", "before": []}, {"id": "final-056", "mode": "read", "tokens": "move forward 3", "shown": "move forwards three centimeters", "context": "", "form": "move forward 3", "before": []}, {"id": "final-057", "mode": "read", "tokens": "move back 8", "shown": "move back again", "context": "move up 70 | move back 8", "form": "@and back", "before": ["move up 70 cm", "move back 8 cm"]}, {"id": "final-058", "mode": "read", "tokens": "rotate right 50 5", "shown": "rotate the gripper to the right fifty five", "context": "", "form": "rotate right 50 5", "before": []}, {"id": "final-059", "mode": "read", "tokens": "move right 80 9", "shown": "move eighty nine right", "context": "", "form": "move right 80 9", "before": []}, {"id": "final-060", "mode": "read", "tokens": "none", "shown": "most viewed list", "context": "", "form": "none", "before": []}, {"id": "final-061", "mode": "read", "tokens": "move left", "shown": "same again", "context": "move forward 3 | move left", "form": "@again", "before": ["move forward 3 cm", "move left"]}, {"id": "final-063", "mode": "read", "tokens": "goto 1", "shown": "go one", "context": "", "form": "goto 1", "before": []}, {"id": "final-064", "mode": "read", "tokens": "none", "shown": "down the hall", "context": "", "form": "none", "before": []}, {"id": "final-065", "mode": "read", "tokens": "home", "shown": "home", "context": "", "form": "home", "before": []}, {"id": "final-067", "mode": "read", "tokens": "correct up", "shown": "no, I meant up", "context": "", "form": "correct up", "before": []}, {"id": "final-068", "mode": "read", "tokens": "none", "shown": "other way", "context": "save 2 | save 5", "form": "@other", "before": ["save position 2", "save position 5"]}, {"id": "final-069", "mode": "read", "tokens": "move left 20 3", "shown": "move left twenty three centimeters", "context": "", "form": "move left 20 3", "before": []}, {"id": "final-070", "mode": "read", "tokens": "none", "shown": "the other direction", "context": "stop | save 3", "form": "@other", "before": ["stop", "save position 3"]}, {"id": "final-071", "mode": "read", "tokens": "move left 7", "shown": "go left seven centimeters", "context": "", "form": "move left 7", "before": []}, {"id": "final-074", "mode": "read", "tokens": "none", "shown": "where are the rocky mountains", "context": "", "form": "none", "before": []}, {"id": "final-076", "mode": "read", "tokens": "stop", "shown": "okay stop", "context": "", "form": "stop", "before": []}, {"id": "final-078", "mode": "read", "tokens": "rotate right 70", "shown": "rotate the gripper seventy degrees to the right", "context": "", "form": "rotate right 70", "before": []}, {"id": "final-081", "mode": "read", "tokens": "none", "shown": "up to you", "context": "", "form": "none", "before": []}, {"id": "final-082", "mode": "read", "tokens": "move right 60", "shown": "to the right sixty centimeters", "context": "", "form": "move right 60", "before": []}, {"id": "final-083", "mode": "read", "tokens": "none", "shown": "rotate the gripper eighty degrees", "context": "", "form": "none", "before": []}, {"id": "final-084", "mode": "read", "tokens": "none", "shown": "more coffee", "context": "move right large | move right 60 8", "form": "none", "before": ["move right a lot", "move right 68 cm"]}, {"id": "final-085", "mode": "read", "tokens": "move back large", "shown": "backward a lot", "context": "", "form": "move back large", "before": []}, {"id": "final-086", "mode": "read", "tokens": "grip open", "shown": "open the gripper", "context": "", "form": "grip open", "before": []}, {"id": "final-087", "mode": "read", "tokens": "stop", "shown": "stop it", "context": "", "form": "stop", "before": []}, {"id": "final-089", "mode": "read", "tokens": "move forward 40 5", "shown": "and forwards", "context": "grip open | move left 40 5", "form": "@and forward", "before": ["open the gripper", "move left 45 cm"]}, {"id": "final-092", "mode": "read", "tokens": "move down 70 2", "shown": "move down seventy two", "context": "", "form": "move down 70 2", "before": []}, {"id": "final-093", "mode": "read", "tokens": "move forward 50 3", "shown": "go forwards fifty three centimeters", "context": "", "form": "move forward 50 3", "before": []}, {"id": "final-094", "mode": "read", "tokens": "none", "shown": "fifty fifty", "context": "", "form": "none", "before": []}, {"id": "final-095", "mode": "read", "tokens": "move left", "shown": "uh move left", "context": "", "form": "move left", "before": []}, {"id": "final-096", "mode": "read", "tokens": "move up", "shown": "again", "context": "move up", "form": "@again", "before": ["move up"]}, {"id": "final-098", "mode": "read", "tokens": "grip close", "shown": "close gripper", "context": "", "form": "grip close", "before": []}, {"id": "final-099", "mode": "read", "tokens": "save 1", "shown": "save one", "context": "", "form": "save 1", "before": []}, {"id": "final-100", "mode": "read", "tokens": "move up 20 5", "shown": "go up twenty five", "context": "move down small", "form": "move up 20 5", "before": ["move down a little"]}, {"id": "final-101", "mode": "read", "tokens": "none", "shown": "a good first impression", "context": "", "form": "none", "before": []}, {"id": "final-103", "mode": "read", "tokens": "rotate left 20 5", "shown": "rotate gripper left twenty five degrees", "context": "", "form": "rotate left 20 5", "before": []}, {"id": "final-105", "mode": "read", "tokens": "move forward 3", "shown": "a bit more", "context": "move forward", "form": "@more", "before": ["move forward"]}, {"id": "final-107", "mode": "read", "tokens": "rotate right 18", "shown": "rotate the gripper eighteen degrees right", "context": "", "form": "rotate right 18", "before": []}, {"id": "final-109", "mode": "read", "tokens": "save 3", "shown": "save three", "context": "", "form": "save 3", "before": []}, {"id": "final-111", "mode": "read", "tokens": "none", "shown": "be right back", "context": "", "form": "none", "before": []}, {"id": "final-112", "mode": "read", "tokens": "none", "shown": "how many degrees is it", "context": "", "form": "none", "before": []}, {"id": "final-113", "mode": "read", "tokens": "none", "shown": "the gripper looks fine", "context": "", "form": "none", "before": []}, {"id": "final-114", "mode": "read", "tokens": "move down 4", "shown": "down four centimeters", "context": "", "form": "move down 4", "before": []}, {"id": "final-115", "mode": "read", "tokens": "move forward 4", "shown": "that's too far", "context": "correct right | move back 7", "form": "@less", "before": ["no, right", "move back 7 cm"]}, {"id": "final-116", "mode": "read", "tokens": "move right 9", "shown": "go to the right nine", "context": "", "form": "move right 9", "before": []}, {"id": "final-117", "mode": "read", "tokens": "move up 15", "shown": "same again", "context": "home | move up 15", "form": "@again", "before": ["go home", "move up 15 cm"]}, {"id": "final-118", "mode": "read", "tokens": "move left 12", "shown": "go to the left again", "context": "move down 12 | correct up", "form": "@and left", "before": ["move down 12 cm", "no, up"]}, {"id": "final-120", "mode": "read", "tokens": "move left 80 6", "shown": "move to the left eighty six", "context": "", "form": "move left 80 6", "before": []}, {"id": "final-121", "mode": "read", "tokens": "move left 6", "shown": "left six", "context": "", "form": "move left 6", "before": []}, {"id": "final-123", "mode": "read", "tokens": "move down small", "shown": "the opposite way", "context": "correct back | move up small", "form": "@other", "before": ["no, back", "move up a little"]}, {"id": "final-124", "mode": "read", "tokens": "move up small", "shown": "a little higher", "context": "", "form": "move up small", "before": []}, {"id": "final-125", "mode": "read", "tokens": "move back 8", "shown": "go backward eight centimeters", "context": "", "form": "move back 8", "before": []}, {"id": "final-126", "mode": "read", "tokens": "none", "shown": "the other day", "context": "home | move forward 15", "form": "none", "before": ["go home", "move forward 15 cm"]}, {"id": "final-128", "mode": "read", "tokens": "undo", "shown": "undo", "context": "", "form": "undo", "before": []}, {"id": "final-129", "mode": "read", "tokens": "move down small", "shown": "go down a bit", "context": "", "form": "move down small", "before": []}, {"id": "final-131", "mode": "read", "tokens": "none", "shown": "open question", "context": "", "form": "none", "before": []}, {"id": "final-132", "mode": "read", "tokens": "move up 50", "shown": "now move fifty up", "context": "", "form": "move up 50", "before": []}, {"id": "final-133", "mode": "read", "tokens": "move right 2", "shown": "go to the right again", "context": "speed slower | move left 2", "form": "@and right", "before": ["slower", "move left 2 cm"]}, {"id": "final-135", "mode": "read", "tokens": "move forward 20", "shown": "move forwards twenty", "context": "", "form": "move forward 20", "before": []}, {"id": "final-136", "mode": "read", "tokens": "goto 2", "shown": "go two", "context": "", "form": "goto 2", "before": []}, {"id": "final-137", "mode": "read", "tokens": "undo", "shown": "go back", "context": "", "form": "undo", "before": []}, {"id": "final-138", "mode": "read", "tokens": "move forward 40", "shown": "move forty forwards", "context": "move forward 60 9", "form": "move forward 40", "before": ["move forward 69 cm"]}, {"id": "final-141", "mode": "read", "tokens": "move down 8", "shown": "further", "context": "rotate left 13 | move down 16", "form": "@more", "before": ["rotate left 13°", "move down 16 cm"]}, {"id": "final-142", "mode": "read", "tokens": "move down 20 5", "shown": "move down twenty five", "context": "", "form": "move down 20 5", "before": []}];
+const TEST_N = Math.max(0, parseInt(new URLSearchParams(location.search).get("test") || "0", 10) || 0);
+const PROMPTS = TEST_N ? ALL.slice(0, TEST_N) : ALL;   // ?test=5: a short run to try the page
+const UPLOAD_URL = "";   // empty: "send the file to Marcelo"
+const PRACTICE = ["Hello robot", "This is my voice", "Let's get started"];
+const BLOCK = 20;                 // sentences per block; the last block takes the rest
+const PRE_S = 0.25, POST_S = 0.35;  // audio kept from before the first and after the second press
+const MIN_S = 0.4, MIN_DBFS = -45, CLIP = 0.999;   // the same checks as tools/robot_guest.py
+const VERSION = "1";
+const N_BLOCKS = Math.max(1, Math.floor(PROMPTS.length / BLOCK));
+const blockOf = i => Math.min(Math.floor(i / BLOCK), N_BLOCKS - 1);
+const blockStart = b => b * BLOCK;
+const blockEnd = b => (b === N_BLOCKS - 1 ? PROMPTS.length : (b + 1) * BLOCK);
+
+/* ---------- storage: everything stays in this browser until the participant downloads it ---------- */
+let idb = null, mem = {meta: null, takes: new Map()};
+function openDb() {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open(TEST_N ? "robot-voice-test-trial" : "robot-voice-test", 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore("meta"); r.result.createObjectStore("takes"); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+function tx(store, mode, fn) {
+  return new Promise((res, rej) => {
+    const t = idb.transaction(store, mode), s = t.objectStore(store), out = fn(s);
+    t.oncomplete = () => res(out && out.result);
+    t.onerror = () => rej(t.error);
+  });
+}
+async function getMeta() { return idb ? tx("meta", "readonly", s => s.get("state")) : mem.meta; }
+async function putMeta(m) { if (idb) await tx("meta", "readwrite", s => s.put(m, "state")); else mem.meta = m; }
+async function putTake(id, t) { if (idb) await tx("takes", "readwrite", s => s.put(t, id)); else mem.takes.set(id, t); }
+async function getTake(id) { return idb ? tx("takes", "readonly", s => s.get(id)) : mem.takes.get(id); }
+async function delTake(id) { if (idb) await tx("takes", "readwrite", s => s.delete(id)); else mem.takes.delete(id); }
+async function clearAll() {
+  if (idb) { await tx("takes", "readwrite", s => s.clear()); await tx("meta", "readwrite", s => s.clear()); }
+  mem = {meta: null, takes: new Map()};
+}
+
+/* ---------- microphone: raw samples, no echo cancelling, noise suppression or gain control ---------- */
+let ctx = null, stream = null, ring = [], ringLen = 0, chunks = null, settings = {};
+async function micOn() {
+  if (ctx && stream) { if (ctx.state !== "running") await ctx.resume(); return; }
+  // created inside the click, before any await: iOS only starts audio from a user gesture
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); }
+  stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1,
+    echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+  await ctx.resume();
+  const tr = stream.getAudioTracks()[0];
+  settings = Object.assign({label: tr.label || ""}, tr.getSettings ? tr.getSettings() : {});
+  const src = ctx.createMediaStreamSource(stream);
+  const take = b => {
+    if (chunks) { chunks.push(b); return; }
+    ring.push(b); ringLen += b.length;                 // the last PRE_S seconds, for the first syllable
+    while (ring.length > 1 && ringLen - ring[0].length >= PRE_S * ctx.sampleRate) ringLen -= ring.shift().length;
+  };
+  let node;
+  if (ctx.audioWorklet && window.AudioWorkletNode) {
+    const code = "class Cap extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];" +
+                 "if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('cap',Cap)";
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], {type: "application/javascript"})));
+    node = new AudioWorkletNode(ctx, "cap", {channelCount: 1, channelCountMode: "explicit"});
+    node.port.onmessage = e => take(e.data);
+  } else {
+    node = ctx.createScriptProcessor(4096, 1, 1);
+    node.onaudioprocess = e => take(new Float32Array(e.inputBuffer.getChannelData(0)));
+  }
+  const mute = ctx.createGain();
+  mute.gain.value = 0;
+  src.connect(node); node.connect(mute); mute.connect(ctx.destination);
+}
+function recStart() { chunks = ring.slice(); ring = []; ringLen = 0; }
+function recStop() {
+  return new Promise(res => setTimeout(() => {
+    const c = chunks; chunks = null;
+    let n = 0; for (const b of c) n += b.length;
+    const x = new Float32Array(n); let o = 0;
+    for (const b of c) { x.set(b, o); o += b.length; }
+    res(x);
+  }, POST_S * 1000));
+}
+function analyse(x) {
+  let p = 0;
+  for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > p) p = a; }
+  return {seconds: x.length / ctx.sampleRate, peak: p, dbfs: p > 0 ? 20 * Math.log10(p) : -120};
+}
+function problem(a) {
+  if (a.seconds < MIN_S + PRE_S + POST_S) return "That was very short. Press once, read the whole sentence, then press again.";
+  if (a.dbfs < MIN_DBFS) return "I could hardly hear you. Please move closer to the microphone and try again.";
+  if (a.peak >= CLIP) return "That was too loud. Please move back a little and try again.";
+  return "";
+}
+function wav(x, sr) {
+  const b = new ArrayBuffer(44 + 2 * x.length), v = new DataView(b);
+  const s = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  s(0, "RIFF"); v.setUint32(4, 36 + 2 * x.length, true); s(8, "WAVE"); s(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, 2 * sr, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  s(36, "data"); v.setUint32(40, 2 * x.length, true);
+  for (let i = 0; i < x.length; i++) v.setInt16(44 + 2 * i, Math.max(-32768, Math.min(32767, Math.round(x[i] * 32768))), true);
+  return new Blob([b], {type: "audio/wav"});
+}
+
+/* ---------- one ZIP file, stored without compression ---------- */
+const CRC = (() => { const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t; })();
+function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(files) {                       // [{name, data: Uint8Array}] -> Blob
+  const d = new Date(), enc = new TextEncoder(), parts = [], central = [];
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0, true); h.setUint16(8, 0, true);
+    h.setUint16(10, time, true); h.setUint16(12, date, true); h.setUint32(14, crc, true);
+    h.setUint32(18, n, true); h.setUint32(22, n, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, name, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0, true);
+    c.setUint16(10, 0, true); c.setUint16(12, time, true); c.setUint16(14, date, true); c.setUint32(16, crc, true);
+    c.setUint32(20, n, true); c.setUint32(24, n, true); c.setUint16(28, name.length, true);
+    c.setUint32(42, off, true);
+    central.push(c.buffer, name);
+    off += 30 + name.length + n;
+  }
+  const size = central.reduce((a, p) => a + p.byteLength, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, e.buffer], {type: "application/zip"});
+}
+
+/* ---------- the page ---------- */
+const app = document.getElementById("app");
+let meta = null, screen = "welcome", busy = false, recording = false, pk = 0, lastPractice = null;
+const slug = s => s.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+                   .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const nextIndex = () => PROMPTS.findIndex(p => !meta.done.includes(p.id));
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const WARN = `<p class="card bad">This browser does not let the page save recordings. Please keep the page open until you have downloaded the file at the end.</p>`;
+const html = s => { app.innerHTML = (idb ? "" : WARN) + s; };
+const $ = sel => app.querySelector(sel);
+
+async function save() { meta.updated = new Date().toISOString(); await putMeta(meta); }
+
+function render() {
+  document.onkeydown = null;
+  if (recording) { recording = false; chunks = null; }     // left the screen while recording: drop it
+  if (screen === "welcome") return welcome();
+  if (screen === "check") return check();
+  if (screen === "read") return read();
+  if (screen === "break") return pause();
+  if (screen === "end") return end();
+}
+
+function welcome() {
+  html(`<h1>Help me test a voice-controlled robot arm</h1>
+  <p>For my bachelor thesis I built a tiny AI that understands spoken commands for a robot arm and runs
+  on a chip that costs a few euros. So far it has only heard my voice, so I need other voices to test it.
+  You'll read short commands aloud, in a few small blocks – about 15 minutes, with breaks whenever you like.</p>
+  <div id="demo"><video controls playsinline preload="metadata" src="demo.mp4">
+    <track kind="metadata" src="demo.vtt" default></video>
+    <div class="cap" id="cap"></div>
+    <p class="muted">A computer voice gives the commands (turn the sound on), and the robot does what the AI understood.</p></div>
+  <div id="resume"></div>
+  <div id="fresh"><label for="name">Your surname</label><input id="name" autocomplete="family-name">
+  <button class="primary" id="go" disabled>Start</button>
+  <p class="muted" style="margin-top:10px">A quiet room is best. Laptop or phone both work.</p></div>
+  <p class="msg bad" id="err"></p>`);
+  const v = $("video");
+  v.addEventListener("error", () => { const d = $("#demo"); if (d) d.remove(); }, true);
+  const tr = v.textTracks && v.textTracks[0];
+  if (tr) {                                  // the captions in our own box, large enough on a phone
+    tr.mode = "hidden";
+    tr.oncuechange = () => { const c = tr.activeCues; $("#cap").textContent = c && c.length ? c[0].text : ""; };
+  }
+  const name = $("#name"), go = $("#go");
+  name.oninput = () => { go.disabled = !slug(name.value); };
+  name.onkeydown = e => { if (e.key === "Enter" && !go.disabled) go.click(); };
+  go.onclick = async () => {
+    meta = {surname: name.value.trim(), speaker: slug(name.value), session: 1, done: [], redone: 0,
+            started: new Date().toISOString(), version: VERSION};
+    if (await startMic()) { await save(); screen = "check"; pk = 0; render(); }
+  };
+  if (meta && meta.done) {
+    const n = meta.done.length, r = $("#resume");
+    $("#fresh").style.display = "none";
+    const c = el("div", "card");
+    c.append(el("h2", "", n < PROMPTS.length ? `Welcome back, ${meta.surname}` : `Thank you, ${meta.surname}`));
+    c.append(el("p", "", n < PROMPTS.length ? `You are in block ${blockOf(n) + 1} of ${N_BLOCKS}. Everything so far is saved.`
+                                            : "You have recorded all sentences."));
+    const row = el("div", "row"), cont = el("button", "primary", n < PROMPTS.length ? "Continue" : "Download the recordings"),
+          over = el("button", "link", "Start over (deletes the recordings in this browser)");
+    cont.onclick = async () => {
+      if (n >= PROMPTS.length) { screen = "end"; return render(); }
+      if (await startMic()) { screen = meta.practiced ? "read" : "check"; pk = 0; render(); }
+    };
+    over.onclick = async () => {
+      if (!confirm("Delete all recordings in this browser and start again?")) return;
+      await clearAll(); meta = null; render();
+    };
+    row.append(cont, over); c.append(row); r.append(c);
+  }
+}
+
+async function startMic() {
+  try { await micOn(); return true; }
+  catch (e) {
+    const err = $("#err");
+    if (err) err.textContent = "The page needs your microphone. Please allow it (usually in the address bar) and try again.";
+    return false;
+  }
+}
+
+function recButton(onDone) {
+  const b = $(".rec"), msg = $(".msg");
+  const toggle = async () => {
+    if (busy) return;
+    if (!recording) {
+      if (ctx.state !== "running") ctx.resume();
+      recording = true; recStart();
+      b.classList.add("on"); b.textContent = "Stop"; msg.textContent = ""; msg.className = "msg";
+    } else {
+      busy = true; recording = false;
+      b.classList.remove("on"); b.textContent = "…"; b.disabled = true;
+      const x = await recStop();
+      busy = false; b.disabled = false; b.textContent = "Record";
+      await onDone(x);
+    }
+  };
+  b.onclick = toggle;
+  document.onkeydown = e => {
+    if (e.code === "Space" && (screen === "check" || screen === "read") && e.target.tagName !== "INPUT") {
+      e.preventDefault(); if (!e.repeat) toggle();
+    }
+  };
+}
+
+function check() {
+  const done = pk >= PRACTICE.length;
+  html(`<div class="top"><span>Microphone check</span><span>${done ? "done" : `${pk + 1} of ${PRACTICE.length}`}</span></div>
+  <div class="bar"><div style="width:${100 * pk / PRACTICE.length}%"></div></div>
+  ${done ? `<h2>Everything works.</h2><p>Now the real sentences, in ${N_BLOCKS} short blocks.
+     Read each one the way you would say it to a robot, then press the button again.</p>
+     <button class="primary" id="go">Start block 1</button>`
+   : `<p class="muted">Press the red button, read the sentence aloud, then press it again. These three are only a test and are not kept.</p>
+     <div class="prompt"></div><div class="before"></div>
+     <button class="rec">Record</button><p class="hint">or press the space bar</p>
+     <p class="msg"></p><div class="center" id="listen"></div>`}`);
+  if (done) { $("#go").onclick = async () => { meta.practiced = true; await save(); screen = "read"; render(); }; return; }
+  $(".prompt").textContent = PRACTICE[pk];
+  recButton(async x => {
+    const a = analyse(x), bad = problem(a), msg = $(".msg");
+    lastPractice = URL.createObjectURL(wav(x, ctx.sampleRate));
+    const l = $("#listen"); l.innerHTML = "";
+    const play = el("button", "link", "▶ Listen to yourself");
+    play.onclick = () => new Audio(lastPractice).play();
+    l.append(play);
+    if (bad) { msg.textContent = bad; msg.className = "msg bad"; return; }
+    msg.textContent = "Sounds good ✓"; msg.className = "msg good";
+    setTimeout(() => { pk++; render(); }, 900);
+  });
+}
+
+function read() {
+  const i = nextIndex();
+  if (i < 0) { screen = "end"; return render(); }
+  const p = PROMPTS[i], b = blockOf(i), inBlock = i - blockStart(b) + 1, blockN = blockEnd(b) - blockStart(b);
+  html(`<div class="top"><span>Block ${b + 1} of ${N_BLOCKS}</span><span>sentence ${inBlock} of ${blockN}</span></div>
+  <div class="bar"><div style="width:${100 * (inBlock - 1) / blockN}%"></div></div>
+  <div class="prompt"></div><div class="before"></div>
+  <button class="rec">Record</button><p class="hint">or press the space bar</p>
+  <p class="msg"></p><div class="center" id="undo"></div>`);
+  $(".prompt").textContent = p.shown;
+  if (p.before.length) $(".before").textContent = "The robot just did: " + p.before.join(", then ");
+  if (meta.done.length) {
+    const u = el("button", "link", "↶ Redo the previous sentence");
+    u.onclick = async () => {
+      const last = meta.done.pop(); meta.redone++;
+      await delTake(last); await save(); render();
+    };
+    $("#undo").append(u);
+  }
+  recButton(async x => {
+    const a = analyse(x), bad = problem(a), msg = $(".msg");
+    if (bad) { msg.textContent = bad; msg.className = "msg bad"; return; }
+    await putTake(p.id, {wav: wav(x, ctx.sampleRate), seconds: +a.seconds.toFixed(2), peak_dbfs: +a.dbfs.toFixed(1),
+                          sample_rate: ctx.sampleRate, recorded_at: stamp(new Date())});
+    meta.done.push(p.id); await save();
+    const j = nextIndex();
+    if (j < 0) screen = "end";
+    else if (blockOf(j) !== b) screen = "break";
+    render();
+  });
+}
+
+function pause() {
+  const b = blockOf(nextIndex());
+  html(`<div class="top"><span>Block ${b} of ${N_BLOCKS} done ✓</span><span>${N_BLOCKS - b} to go</span></div>
+  <div class="bar"><div style="width:${100 * b / N_BLOCKS}%"></div></div>
+  <h2>Great, block ${b} of ${N_BLOCKS} is done.</h2>
+  <p>Take a short break if you like. Everything is saved in this browser, so you can also close the page and come back later.</p>
+  <button class="primary" id="go">Start block ${b + 1}</button>`);
+  $("#go").onclick = async () => { if (await startMic()) { screen = "read"; render(); } };
+}
+
+function end() {
+  html(`<h1>All done – thank you, <span id="who"></span>!</h1>
+  <p>Please download your recordings (one file) and ${UPLOAD_URL ? `upload it here: <a id="up" target="_blank" rel="noopener"></a>` : "send it to Marcelo."}</p>
+  <button class="primary" id="dl">Download the recordings</button>
+  <p class="msg" id="state"></p>
+  <div class="card"><p class="muted">After you have sent the file, you can delete the recordings from this browser.</p>
+  <button class="link" id="clear">Delete the recordings from this browser</button></div>`);
+  $("#who").textContent = meta.surname;
+  if (UPLOAD_URL && /^https:\/\//.test(UPLOAD_URL)) { const a = $("#up"); a.href = UPLOAD_URL; a.textContent = UPLOAD_URL; }
+  $("#dl").onclick = async () => {
+    const st = $("#state"); st.textContent = "Packing…"; st.className = "msg";
+    try {
+      const blob = await pack();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = `${meta.speaker}_final.zip`;
+      document.body.append(a); a.click(); a.remove();
+      st.textContent = `Saved ${meta.speaker}_final.zip (${(blob.size / 1e6).toFixed(0)} MB).`; st.className = "msg good";
+    } catch (e) { st.textContent = "Something went wrong while packing: " + e; st.className = "msg bad"; }
+  };
+  $("#clear").onclick = async () => {
+    if (!confirm("Have you sent the file? This deletes the recordings from this browser.")) return;
+    await clearAll(); meta = null; screen = "welcome"; render();
+  };
+}
+
+const stamp = d => { const z = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+
+async function pack() {
+  const cols = ["id", "mode", "tokens", "shown", "file", "seconds", "peak_dbfs", "speaker", "session", "mic",
+                "recorded_at", "context", "form"];
+  const clean = v => String(v == null ? "" : v).replace(/[\t\r\n]+/g, " ");
+  const device = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "phone" : "computer";
+  const lines = [cols.join("\t")], files = [];
+  for (const p of PROMPTS) {
+    if (!meta.done.includes(p.id)) continue;
+    const t = await getTake(p.id);
+    if (!t) continue;
+    files.push({name: `${p.id}.wav`, data: new Uint8Array(await t.wav.arrayBuffer())});
+    const row = {id: p.id, mode: p.mode, tokens: p.tokens, shown: p.shown, file: `${p.id}.wav`, seconds: t.seconds,
+                 peak_dbfs: t.peak_dbfs, speaker: meta.speaker, session: meta.session, mic: `remote-${device}`,
+                 recorded_at: t.recorded_at, context: p.context, form: p.form};
+    lines.push(cols.map(c => clean(row[c])).join("\t"));
+  }
+  const enc = new TextEncoder();
+  const info = {surname: meta.surname, speaker: meta.speaker, version: VERSION, started: meta.started,
+                finished: new Date().toISOString(), takes: files.length, redone: meta.redone,
+                sample_rate: ctx ? ctx.sampleRate : null, mic_settings: settings, user_agent: navigator.userAgent};
+  files.unshift({name: "info.json", data: enc.encode(JSON.stringify(info, null, 1))});
+  files.unshift({name: "manifest.tsv", data: enc.encode(lines.join("\n") + "\n")});
+  return zip(files);
+}
+
+(async () => {
+  idb = await openDb();
+  try { meta = await getMeta(); } catch (e) { meta = null; }
+  render();
+})();
+</script>
+</body>
+</html>
