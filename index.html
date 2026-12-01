@@ -20,6 +20,7 @@ input{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);bor
 button{font:inherit;border:0;border-radius:999px;padding:13px 26px;cursor:pointer}
 .primary{background:var(--accent);color:#fff;font-weight:600;margin-top:18px}
 .primary:disabled{opacity:.4;cursor:default}
+a.primary{display:inline-block;text-decoration:none;border-radius:999px;padding:13px 26px}
 .link{background:none;color:var(--accent);padding:8px 2px}
 .top{display:flex;justify-content:space-between;color:var(--muted);font-size:15px}
 .bar{height:6px;background:var(--line);border-radius:3px;margin:8px 0 30px;overflow:hidden}
@@ -402,25 +403,34 @@ function free() {
 
 function end() {
   const who = `${meta.speaker}_robot_voice.zip`;
+  const upload = /^https:\/\//.test(UPLOAD_URL);
   html(`<h1>All done – thank you, <span id="who"></span>!</h1>
-  <p>Last step: send your recordings (one file) to Marcelo – WhatsApp works well.
-  ${UPLOAD_URL ? `Or upload the file here: <a id="up" target="_blank" rel="noopener"></a>` : ""}</p>
-  <p class="msg" id="state">Preparing your recordings…</p>
-  <button class="primary" id="send" style="display:none">Send the recordings</button>
-  <p><button class="link" id="dl" disabled>Download the file instead</button></p>
-  <p class="muted" id="where"></p>
+  ${upload ? `<p>Last step: save your recordings (one file), then upload it. It goes straight to Marcelo.</p>
+     <p class="msg" id="state">Preparing your recordings…</p>
+     <button class="primary" id="dl" disabled>1 · Save the file</button><br>
+     <a class="primary" id="up" target="_blank" rel="noopener">2 · Upload it</a>
+     <p class="muted" id="where"></p>
+     <p><button class="link" id="send" style="display:none">Or send it by WhatsApp or mail instead</button></p>`
+   : `<p>Last step: send your recordings (one file) to Marcelo. Press the button and choose WhatsApp → Marcelo.</p>
+     <p class="msg" id="state">Preparing your recordings…</p>
+     <button class="primary" id="send" style="display:none">Send to Marcelo</button>
+     <p><button class="link" id="dl" disabled>Download the file instead</button></p>
+     <p class="muted" id="where"></p>`}
   <div class="card"><p class="muted">After you have sent the file, you can delete the recordings from this browser.</p>
   <button class="link" id="clear">Delete the recordings from this browser</button></div>`);
   $("#who").textContent = meta.surname;
-  if (UPLOAD_URL && /^https:\/\//.test(UPLOAD_URL)) { const a = $("#up"); a.href = UPLOAD_URL; a.textContent = UPLOAD_URL; }
+  if (upload) $("#up").href = UPLOAD_URL;
   const st = $("#state"), send = $("#send"), dl = $("#dl");
   const download = blob => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = who;
     document.body.append(a); a.click(); a.remove();
-    $("#where").textContent = /iPhone|iPad/i.test(navigator.userAgent)
-      ? "On an iPhone the file is in the Files app under Downloads. In WhatsApp: + → Document → Downloads."
-      : "The file is in your Downloads folder. In WhatsApp attach it as a document.";
+    const ios = /iPhone|iPad/i.test(navigator.userAgent);
+    $("#where").textContent = upload
+      ? (ios ? "Saved in the Files app under Downloads. Now press “2 · Upload it” and pick the file there."
+             : "Saved in your Downloads folder. Now press “2 · Upload it” and pick the file there.")
+      : (ios ? "On an iPhone the file is in the Files app under Downloads. In WhatsApp: + → Document → Downloads."
+             : "The file is in your Downloads folder. In WhatsApp attach it as a document.");
   };
   pack().then(blob => {                 // packed before the click: the share menu must open right away
     const file = new File([blob], who, {type: "application/zip"});
@@ -433,7 +443,7 @@ function end() {
         try { await navigator.share({files: [file], title: "Voice test recordings"}); }
         catch (e) { if (e.name !== "AbortError") download(blob); }
       };
-    } else {
+    } else if (!upload) {
       dl.className = "primary"; dl.textContent = "Download the recordings";
     }
   }).catch(e => { st.textContent = "Something went wrong while packing: " + e; st.className = "msg bad"; });
